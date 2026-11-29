@@ -31,7 +31,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#f4f4f1;font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;color:#12182b}
 @media (prefers-color-scheme:dark){html,body{background:#0a0c12;color:#f1f3fa}.card{background:#161b2b!important;border-color:#2a3148!important}.mu{color:#98a1bd!important}}
-#f{position:fixed;left:0;right:0;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);width:100%;height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:0}
+#f{position:fixed;left:0;right:0;top:env(safe-area-inset-top);bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top));border:0}
+#pr{position:fixed;left:-9999px;top:0;width:0;height:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)}
 #g{position:fixed;inset:0;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));text-align:center}
 .av{width:120px;height:120px;border-radius:30px;object-fit:cover;border:2px solid rgba(255,255,255,.6);box-shadow:0 14px 34px rgba(47,125,225,.4);animation:b 3s ease-in-out infinite}
 @keyframes b{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
@@ -122,6 +123,9 @@ function showApp() {
   if (sp && !sp.dataset.off) { sp.dataset.off = '1'; sp.style.opacity = '0'; setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 400); }
 }
 var osStarted = false;
+// Hauteur de la zone du bouton d'accueil de l'iPhone, transmise à l'appli (elle prolonge son fond jusqu'en bas et remonte sa barre de navigation)
+function insets() { var b = 0; try { var p = document.getElementById('pr') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'pr' })); b = parseFloat(getComputedStyle(p).paddingBottom) || 0; } catch (x) { } return { b: Math.round(b) }; }
+function sendInsets(w) { try { (w || window.top).postMessage({ tutauInsets: insets() }, '*'); } catch (x) { } }
 function badge(n) { try { if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n); else if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) { } }
 function diag(o) { try { var im = new Image(); im.src = APPS_URL + '?k=' + encodeURIComponent(k) + '&u=' + encodeURIComponent(u || '') + '&diag=' + encodeURIComponent(JSON.stringify(o).slice(0, 1400)); } catch (e) { } }
 function rep(OS, w) {
@@ -162,6 +166,7 @@ window.addEventListener('message', function (e) {
   if (!d || typeof d !== 'object' || !d.tutau) return;
   if (d.tutau === 'badge') badge(Number(d.n) || 0);
   if (d.tutau === 'me') {
+    sendInsets(e.source);
     showApp();
     if (d.u && !u) { u = String(d.u).replace(/[^a-z]/g, ''); try { localStorage.setItem('tutau_u', u); } catch (x) { } }
     initPush(d.os, d.u || u);
