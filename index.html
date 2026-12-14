@@ -29,6 +29,7 @@
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
 html,body{margin:0;height:100%;background:#f4f4f1;font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;color:#12182b}
 @media (prefers-color-scheme:dark){html,body{background:#0a0c12;color:#f1f3fa}.card{background:#161b2b!important;border-color:#2a3148!important}.mu{color:#98a1bd!important}}
 #f{position:fixed;left:0;right:0;top:env(safe-area-inset-top);bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top));border:0}
@@ -174,12 +175,17 @@ function initPush(appId, who) {
     document.getElementById('nb2').onclick = function () { b.parentNode && b.parentNode.removeChild(b); try { sessionStorage.setItem('tutau_notif_off', '1'); } catch (e) { } };
   });
 }
+// iPhone : après la fermeture du clavier, la page peut rester décalée et les appuis tombent au-dessus des boutons. On la remet en place.
+function vpFix() { try { if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } } catch (x) { } }
+if (window.visualViewport) { try { var vpH = visualViewport.height; visualViewport.addEventListener('resize', function () { var h = visualViewport.height; if (h > vpH + 80) setTimeout(vpFix, 60); vpH = h; }); visualViewport.addEventListener('scroll', function () { if (visualViewport.height >= window.innerHeight - 40) setTimeout(vpFix, 60); }); } catch (x) { } }
+window.addEventListener('scroll', function () { if (!document.getElementById('g') || document.getElementById('g').style.display === 'none') { if (window.visualViewport && visualViewport.height < window.innerHeight - 80) return; vpFix(); } });
 window.addEventListener('message', function (e) {
   var host = ''; try { host = new URL(e.origin).hostname; } catch (x) { }
   if (!/\.googleusercontent\.com$/.test(host)) return;
   var d = e.data;
   if (!d || typeof d !== 'object' || !d.tutau) return;
   if (d.tutau === 'badge') badge(Number(d.n) || 0);
+  if (d.tutau === 'vp') vpFix(); // clavier refermé dans l'appli : remet la page en place, sinon les appuis tombent à côté des boutons
   if (d.tutau === 'me') {
     sendInsets(e.source);
     showApp();
