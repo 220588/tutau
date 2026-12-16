@@ -153,6 +153,8 @@ function installBanner() {
 }
 function initPush(appId, who) {
   if (osStarted || !appId) return;
+  // Notifications réservées aux téléphones et tablettes : jamais sur ordinateur (un ordinateur ne doit pas s'abonner sous le nom de la personne)
+  if (!(/iPhone|iPad|iPod|Android/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1))) { diag({ w: 'ordinateur-ignore' }); return; }
   if (isIOS && !standalone) { diag({ w: 'pas-icone' }); installBanner(); return; } // sur iPhone, les notifications ne marchent que dans l'appli installée sur l'écran d'accueil
   osStarted = true;
   window.OneSignalDeferred = window.OneSignalDeferred || [];
