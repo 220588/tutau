@@ -156,6 +156,8 @@ function initPush(appId, who) {
   // Notifications réservées aux téléphones et tablettes : jamais sur ordinateur (un ordinateur ne doit pas s'abonner sous le nom de la personne)
   if (!(/iPhone|iPad|iPod|Android/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1))) { diag({ w: 'ordinateur-ignore' }); return; }
   if (isIOS && !standalone) { diag({ w: 'pas-icone' }); installBanner(); return; } // sur iPhone, les notifications ne marchent que dans l'appli installée sur l'écran d'accueil
+  // Un téléphone reste abonné à SON propriétaire : ouvrir le lien de quelqu'un d'autre (pour saisir à sa place) ne change plus l'abonnement
+  try { var ow = localStorage.getItem('tutau_owner') || ''; if (who === 'teva') ow = 'teva'; else if (!ow && who) ow = who; if (ow) { localStorage.setItem('tutau_owner', ow); who = ow; } } catch (e) { }
   osStarted = true;
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   var s = document.createElement('script'); s.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; s.defer = true; document.head.appendChild(s);
