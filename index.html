@@ -91,7 +91,9 @@ function startApp() {
   f.id = 'f'; f.allow = 'camera; clipboard-write';
   f.onload = function () { setTimeout(showApp, 1500); };
   setTimeout(showApp, 8000);
-  f.src = APPS_URL + (APPS_URL.indexOf('?') > -1 ? '&' : '?') + 'k=' + encodeURIComponent(k) + (u ? '&u=' + encodeURIComponent(u) : '');
+  // Notif touchée : …&go=lot:Lot 1 (ou chat:, cmd:…) ouvre directement le bon écran (jamais gardé en mémoire)
+  var go = ''; try { go = new URLSearchParams(location.search).get('go') || ''; } catch (e) { }
+  f.src = APPS_URL + (APPS_URL.indexOf('?') > -1 ? '&' : '?') + 'k=' + encodeURIComponent(k) + (u ? '&u=' + encodeURIComponent(u) : '') + (go ? '&go=' + encodeURIComponent(go) : '');
   document.body.appendChild(f);
 }
 
