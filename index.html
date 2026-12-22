@@ -182,7 +182,23 @@ function initPush(appId, who) {
   });
 }
 // iPhone : après la fermeture du clavier, la page peut rester décalée et les appuis tombent au-dessus des boutons. On la remet en place.
-function vpFix() { try { if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } } catch (x) { } }
+// Message en cours d'écriture : l'appli est ramenée à la zone visible au-dessus du clavier (iPad, iPhone, Android),
+// et on ne « remet » plus la page en place à chaque lettre (c'est ce qui la faisait sauter).
+var kbOn = false, kbMis = false;
+function kbFit() {
+  var f = document.getElementById('f'), vv = window.visualViewport; if (!f || !vv) return;
+  var couvert = document.documentElement.clientHeight - vv.height;
+  if (kbOn && couvert > 80) {
+    kbMis = true;
+    f.style.top = 'calc(env(safe-area-inset-top) + ' + Math.max(0, Math.round(vv.offsetTop)) + 'px)';
+    f.style.bottom = 'auto';
+    f.style.height = 'calc(' + Math.round(vv.height) + 'px - env(safe-area-inset-top))';
+  } else if (kbMis && (!kbOn || couvert <= 80)) {
+    kbMis = false; f.style.top = f.style.bottom = f.style.height = ''; setTimeout(vpFix, 60);
+  }
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', kbFit); visualViewport.addEventListener('scroll', kbFit); }
+function vpFix() { if (kbOn) return; try { if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } } catch (x) { } }
 if (window.visualViewport) { try { var vpH = visualViewport.height; visualViewport.addEventListener('resize', function () { var h = visualViewport.height; if (h > vpH + 80) setTimeout(vpFix, 60); vpH = h; }); visualViewport.addEventListener('scroll', function () { if (visualViewport.height >= window.innerHeight - 40) setTimeout(vpFix, 60); }); } catch (x) { } }
 window.addEventListener('scroll', function () { if (!document.getElementById('g') || document.getElementById('g').style.display === 'none') { if (window.visualViewport && visualViewport.height < window.innerHeight - 80) return; vpFix(); } });
 window.addEventListener('message', function (e) {
@@ -191,6 +207,7 @@ window.addEventListener('message', function (e) {
   var d = e.data;
   if (!d || typeof d !== 'object' || !d.tutau) return;
   if (d.tutau === 'badge') badge(Number(d.n) || 0);
+  if (d.tutau === 'kb') { kbOn = !!d.on; if (kbOn) { kbFit(); setTimeout(kbFit, 350); } else setTimeout(kbFit, 300); } // petit délai : laisse le temps au toucher sur un bouton
   if (d.tutau === 'vp') vpFix(); // clavier refermé dans l'appli : remet la page en place, sinon les appuis tombent à côté des boutons
   if (d.tutau === 'me') {
     sendInsets(e.source);
