@@ -64,6 +64,8 @@ button{font:inherit;cursor:pointer;display:block;width:100%;max-width:440px;marg
 #f{z-index:2;opacity:0;transition:opacity .25s}#f.ok{opacity:1}
 #nb{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:50;max-width:440px;margin:0 auto;background:#161b2b;color:#f1f3fa;border:1px solid #2a3148;border-radius:20px;padding:14px;box-shadow:0 16px 40px rgba(0,0,0,.45);display:flex;flex-wrap:wrap;gap:8px;text-align:left;animation:nbin .35s ease}
 @keyframes nbin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* iPhone Duo fermé ou en paysage : le menu de l'appli est à droite, le bandeau s'arrête avant lui */
+@media (min-device-width:466px) and (max-device-width:678px) and (max-width:500px),(min-device-width:466px) and (max-device-width:678px) and (orientation:landscape){#nb{right:calc(12px + max(66px,env(safe-area-inset-right)));bottom:calc(20px + env(safe-area-inset-bottom))}}
 #nb div{flex:1 1 100%}#nb b{display:block;font-size:15px}#nb span{display:block;font-size:13px;color:#98a1bd;margin-top:2px;line-height:1.4}
 #nb button{flex:1;width:auto;margin:0;height:42px;font-size:14px}#nb #nb1{background:linear-gradient(180deg,#5b9ff0,#2f7de1);color:#fff}#nb #nb2{background:transparent;color:#98a1bd}
 </style>
