@@ -8,6 +8,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tutau">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+// iPhone Duo (écran annoncé 466 × 678, ouvert ou fermé) : barre d'état par-dessus l'appli, sinon iOS perd 82 px de hauteur une fois ouvert. Les autres téléphones gardent leur réglage.
+(function () { try {
+  if (Math.min(screen.width, screen.height) !== 466 || Math.max(screen.width, screen.height) !== 678) return;
+  document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'black-translucent';
+  if (navigator.standalone === true) document.documentElement.className = 'duo';
+} catch (e) { } })();
+</script>
 <meta name="theme-color" content="#0a1020">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-512.png">
@@ -33,7 +41,8 @@ html{touch-action:manipulation}
 html,body{margin:0;height:100%;background:#f4f4f1;font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;color:#12182b}
 @media (prefers-color-scheme:dark){html,body{background:#0a0c12;color:#f1f3fa}.card{background:#161b2b!important;border-color:#2a3148!important}.mu{color:#98a1bd!important}}
 #f{position:fixed;left:0;right:0;top:env(safe-area-inset-top);bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top));border:0}
-#pr{position:fixed;left:-9999px;top:0;width:0;height:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)}
+html.duo,html.duo body{background:#0a1020}html.duo #f{bottom:auto;height:calc(100vh - env(safe-area-inset-top));height:calc(100dvh - env(safe-area-inset-top))}
+#pr{position:fixed;left:-9999px;top:0;width:0;height:0;visibility:hidden;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #g{position:fixed;inset:0;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));text-align:center}
 .av{width:120px;height:120px;border-radius:30px;object-fit:cover;border:2px solid rgba(255,255,255,.6);box-shadow:0 14px 34px rgba(47,125,225,.4);animation:b 3s ease-in-out infinite}
 @keyframes b{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
@@ -127,8 +136,23 @@ function showApp() {
 }
 var osStarted = false;
 // Hauteur de la zone du bouton d'accueil de l'iPhone, transmise à l'appli (elle prolonge son fond jusqu'en bas et remonte sa barre de navigation)
-function insets() { var b = 0; try { var p = document.getElementById('pr') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'pr' })); b = parseFloat(getComputedStyle(p).paddingBottom) || 0; } catch (x) { } return { b: Math.round(b) }; }
+function insets() { var b = 0, l = 0, r = 0; try { var p = document.getElementById('pr') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'pr' })); var c = getComputedStyle(p); b = parseFloat(c.paddingBottom) || 0; l = parseFloat(c.paddingLeft) || 0; r = parseFloat(c.paddingRight) || 0; } catch (x) { } return { b: Math.round(b), l: Math.round(l), r: Math.round(r), f: pli() }; }
+// Pliure de l'iPhone Duo : Safari ne la donne que si ses réglages d'essai « Device Posture » et « Viewport Segments » sont activés. Sans eux, rien ne change.
+function pli() {
+  var o = { p: '' };
+  try { if (navigator.devicePosture) o.p = navigator.devicePosture.type || ''; } catch (x) { }
+  try {
+    var s = window.viewport && window.viewport.segments, f = document.getElementById('f');
+    if (s && s.length === 2 && f) { var a = s[0], b = s[1], c = f.getBoundingClientRect(); o.p = 'folded'; if (b.top >= a.bottom - 1) o.y = Math.round((a.bottom + b.top) / 2 - c.top); else o.x = Math.round((a.right + b.left) / 2 - c.left); }
+  } catch (x) { }
+  return o;
+}
 function sendInsets(w) { try { (w || window.top).postMessage({ tutauInsets: insets() }, '*'); } catch (x) { } }
+// iPhone Duo : les marges changent quand on l'ouvre, le ferme ou le tourne, on les redonne donc à l'appli
+var appWin = null, insT = null;
+window.addEventListener('resize', function () { if (!appWin) return; clearTimeout(insT); insT = setTimeout(function () { sendInsets(appWin); }, 120); });
+try { if (navigator.devicePosture) navigator.devicePosture.addEventListener('change', function () { if (appWin) sendInsets(appWin); }); } catch (x) { }
+try { ['horizontal', 'vertical'].forEach(function (d) { matchMedia('(' + d + '-viewport-segments: 2)').addEventListener('change', function () { if (appWin) sendInsets(appWin); }); }); } catch (x) { }
 function badge(n) { try { if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n); else if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) { } }
 function diag(o) { try { var im = new Image(); im.src = APPS_URL + '?k=' + encodeURIComponent(k) + '&u=' + encodeURIComponent(u || '') + '&diag=' + encodeURIComponent(JSON.stringify(o).slice(0, 1400)); } catch (e) { } }
 function rep(OS, w) {
@@ -186,7 +210,7 @@ function initPush(appId, who) {
 // et on ne « remet » plus la page en place à chaque lettre (c'est ce qui la faisait sauter).
 var kbOn = false, kbMis = false;
 function kbFit() {
-  var f = document.getElementById('f'), vv = window.visualViewport; if (!f || !vv) return;
+  var f = document.getElementById('f'), vv = window.visualViewport; if (!f || !vv || (kbOn && !(vv.height > 100))) return; // l'iPhone Duo annonce parfois une hauteur négative
   var couvert = document.documentElement.clientHeight - vv.height;
   if (kbOn && couvert > 80) {
     kbMis = true;
@@ -210,7 +234,7 @@ window.addEventListener('message', function (e) {
   if (d.tutau === 'kb') { kbOn = !!d.on; if (kbOn) { kbFit(); setTimeout(kbFit, 350); } else setTimeout(kbFit, 300); } // petit délai : laisse le temps au toucher sur un bouton
   if (d.tutau === 'vp') vpFix(); // clavier refermé dans l'appli : remet la page en place, sinon les appuis tombent à côté des boutons
   if (d.tutau === 'me') {
-    sendInsets(e.source);
+    appWin = e.source; sendInsets(appWin);
     showApp();
     if (d.u && !u) { u = String(d.u).replace(/[^a-z]/g, ''); try { localStorage.setItem('tutau_u', u); } catch (x) { } }
     initPush(d.os, d.u || u);
