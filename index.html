@@ -152,7 +152,7 @@ function insets() { var b = 0, l = 0, r = 0, t = 0; try { var p = document.getEl
 // Pliure de l'iPhone Duo : Safari ne la donne que si ses réglages d'essai « Device Posture » et « Viewport Segments » sont activés. Sans eux, rien ne change.
 function pli() {
   var o = { p: '' };
-  try { if (navigator.devicePosture) o.p = navigator.devicePosture.type || ''; } catch (x) { }
+  try { if (navigator.devicePosture) o.p = navigator.devicePosture.type || ''; if (matchMedia('(device-posture: folded)').matches) o.p = 'folded'; } catch (x) { }
   try {
     var s = window.viewport && window.viewport.segments, f = document.getElementById('f');
     if (s && s.length === 2 && f) { var a = s[0], b = s[1], c = f.getBoundingClientRect(); o.p = 'folded'; if (b.top >= a.bottom - 1) o.y = Math.round((a.bottom + b.top) / 2 - c.top); else o.x = Math.round((a.right + b.left) / 2 - c.left); }
@@ -181,8 +181,10 @@ function hauteur() {
   var c = m.content; m.content = c.replace(/,? *viewport-fit=cover/, '');
   requestAnimationFrame(function () { requestAnimationFrame(function () { m.content = c; setTimeout(function () { hauB = false; vpFix(); marges(); hauteur(); }, 700); }); });
 }
-try { if (navigator.devicePosture) navigator.devicePosture.addEventListener('change', function () { if (appWin) sendInsets(appWin); }); } catch (x) { }
-try { ['horizontal', 'vertical'].forEach(function (d) { matchMedia('(' + d + '-viewport-segments: 2)').addEventListener('change', function () { if (appWin) sendInsets(appWin); }); }); } catch (x) { }
+// À moitié plié ou remis à plat : on prévient l'appli tout de suite, puis on relit, car la place de la pliure peut arriver un peu après
+function pliChange() { [0, 150, 500].forEach(function (d) { setTimeout(marges, d); }); }
+try { if (navigator.devicePosture) navigator.devicePosture.addEventListener('change', pliChange); } catch (x) { }
+try { ['(device-posture: folded)', '(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)'].forEach(function (q) { matchMedia(q).addEventListener('change', pliChange); }); } catch (x) { }
 function badge(n) { try { if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n); else if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) { } }
 function diag(o) { try { var im = new Image(); im.src = APPS_URL + '?k=' + encodeURIComponent(k) + '&u=' + encodeURIComponent(u || '') + '&diag=' + encodeURIComponent(JSON.stringify(o).slice(0, 1400)); } catch (e) { } }
 function rep(OS, w) {
