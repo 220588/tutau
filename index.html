@@ -9,9 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="Tutau">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>
-// iPhone Duo (écran annoncé 466 × 678, ouvert ou fermé) : barre d'état par-dessus l'appli, sinon iOS perd 82 px de hauteur une fois ouvert. Les autres téléphones gardent leur réglage.
+// iPhone Duo (écran plus trapu que tous les autres iPhone, qui sont au moins à 1,7) : barre d'état par-dessus l'appli, sinon iOS perd 82 px de hauteur une fois ouvert. Les autres téléphones gardent leur réglage.
 (function () { try {
-  if (Math.min(screen.width, screen.height) !== 466 || Math.max(screen.width, screen.height) !== 678) return;
+  var r = function (x, y) { return Math.max(x, y) / Math.min(x, y); };
+  if (!/iPhone/.test(navigator.userAgent) || !(r(screen.width, screen.height) < 1.6 || (Math.min(innerWidth, innerHeight) >= 600 && r(innerWidth, innerHeight) < 1.6))) return;
   document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'black-translucent';
   // Toucher un champ agrandissait la page de quelques pour cent, et elle restait agrandie en changeant de format : le menu de droite sortait de l'écran
   document.querySelector('meta[name="viewport"]').content = 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover';
@@ -162,14 +163,29 @@ function pli() {
 function sendInsets(w) { try { (w || window.top).postMessage({ tutauInsets: insets() }, '*'); } catch (x) { } }
 // iPhone Duo : les marges changent quand on l'ouvre, le ferme ou le tourne, on les redonne donc à l'appli
 var appWin = null, insT = [], insK = '';
+// Teva, sur iPhone seulement : les tailles d'écran réellement données par l'iPhone sont notées dans l'onglet « Diag » du Sheet, pour corriger sans deviner
+var ecK = '', ecN = 0, ecT = 0;
+function ecranDiag() {
+  clearTimeout(ecT); ecT = setTimeout(function () {
+    try {
+      if (u !== 'teva' || !/iPhone/.test(UA) || !standalone || ecN >= 15) return;
+      var p = getComputedStyle(document.getElementById('pr') || document.body), hv = document.getElementById('hv'), vv = window.visualViewport;
+      var o = { w: 'ecran', s: screen.width + 'x' + screen.height, i: window.innerWidth + 'x' + window.innerHeight, v: vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) + '@' + Math.round(vv.offsetTop) : '', l: hv ? hv.offsetHeight : 0,
+        m: [p.paddingTop, p.paddingRight, p.paddingBottom, p.paddingLeft].map(parseFloat).join(' '), c: document.documentElement.className, t: document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content, ios: (UA.match(/OS ([\d_]+)/) || [])[1] || '' };
+      var j = JSON.stringify(o); if (j === ecK) return; ecK = j; ecN++; diag(o);
+    } catch (e) { }
+  }, 2500);
+}
 function marges(force) { if (!appWin || hauB) return; var k = JSON.stringify(insets()); if (force || k !== insK) { insK = k; sendInsets(appWin); } }
 // Les bonnes valeurs arrivent parfois après coup et sans prévenir : on relit plusieurs fois, et on ne renvoie que ce qui a changé
 window.addEventListener('resize', function () {
-  if (!appWin) return; insT.forEach(clearTimeout); insT = [0, 120, 400, 900].map(function (d) { return setTimeout(marges, d); });
+  if (!appWin) return; ecranDiag(); insT.forEach(clearTimeout); insT = [0, 120, 400, 900].map(function (d) { return setTimeout(marges, d); });
   if (RAC.contains('duo')) insT.push(setTimeout(hauteur, 1000));
 });
 if (window.ResizeObserver) new ResizeObserver(function () { marges(); }).observe(document.getElementById('hm'));
-document.addEventListener('visibilitychange', function () { if (!document.hidden && RAC.contains('duo')) { setTimeout(marges, 300); setTimeout(hauteur, 1000); } });
+function reprise() { if (document.hidden) return; ecranDiag(); if (RAC.contains('duo')) { setTimeout(marges, 300); setTimeout(hauteur, 1000); } }
+document.addEventListener('visibilitychange', reprise);
+window.addEventListener('pageshow', reprise);
 // Une seconde après avoir tourné ou déplié le Duo : si la page est encore trop courte, on lui fait relire la taille de l'écran (deux essais au plus par changement)
 var hauN = 0, hauW = 0, hauB = false;
 function hauteur() {
@@ -272,6 +288,9 @@ window.addEventListener('message', function (e) {
     appWin = e.source; marges(true);
     showApp();
     if (d.u && !u) { u = String(d.u).replace(/[^a-z]/g, ''); try { localStorage.setItem('tutau_u', u); } catch (x) { } }
+    // l'appli peut s'ouvrir déjà trop courte, sans qu'aucun changement de taille ne le signale
+    if (RAC.contains('duo')) setTimeout(hauteur, 1500);
+    ecranDiag();
     initPush(d.os, d.u || u);
   }
 });
