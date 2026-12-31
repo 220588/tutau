@@ -103,6 +103,10 @@ try { k = new URLSearchParams(location.search).get('k') || localStorage.getItem(
 var u = '';
 try { u = String(new URLSearchParams(location.search).get('u') || localStorage.getItem('tutau_u') || '').toLowerCase().replace(/[^a-z]/g, ''); if (u) localStorage.setItem('tutau_u', u); } catch (e) { }
 
+// Widget de l'iPhone de Teva (…/?w=1&u=teva&go=cmd:…) : on arrive tout de suite dans l'appli, sans l'écran « comment installer ». Teva seulement, rien ne change pour les autres
+var w = false;
+try { w = u === 'teva' && new URLSearchParams(location.search).get('w') === '1'; } catch (e) { }
+
 var done = false, skip = false;
 try { done = localStorage.getItem('tutau_installed') === '1'; skip = sessionStorage.getItem('tutau_skip') === '1'; } catch (e) { }
 
@@ -117,6 +121,25 @@ function startApp() {
   var go = ''; try { go = new URLSearchParams(location.search).get('go') || ''; } catch (e) { }
   f.src = APPS_URL + (APPS_URL.indexOf('?') > -1 ? '&' : '?') + 'k=' + encodeURIComponent(k) + (u ? '&u=' + encodeURIComponent(u) : '') + (go ? '&go=' + encodeURIComponent(go) : '');
   document.body.appendChild(f);
+}
+
+// Venu du widget, mais Safari ne connaît pas encore cet iPhone (il oublie aussi après quelques jours sans visite) : on demande le lien perso une fois
+function relier() {
+  var g = document.getElementById('g'), s0 = document.getElementById('sp');
+  if (s0) s0.style.display = 'none';
+  g.innerHTML = '<img class="av" src="' + AV + '" alt="Tutau"><h1>Un petit instant</h1><p class="mu">Safari ne te reconnaît pas encore. Colle ton lien personnel Tutau ici, une seule fois, et le widget ouvrira tes colis.</p>' +
+    '<input id="lk" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ton lien personnel" placeholder="Ton lien personnel" style="display:block;box-sizing:border-box;width:100%;max-width:440px;margin:16px auto 0;height:50px;border-radius:16px;border:1px solid #9aa3bb;padding:0 14px;font-size:16px;background:#fff;color:#111">' +
+    '<p class="mu" id="lkm" role="status" style="min-height:22px;margin-top:8px"></p><button class="go" id="lkb">Ouvrir mes colis</button>';
+  g.style.display = 'block';
+  document.getElementById('lkb').onclick = function () {
+    var q = null; try { q = new URL(document.getElementById('lk').value.trim()).searchParams; } catch (e) { }
+    var nk = (q && q.get('k')) || '', nu = String((q && q.get('u')) || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!nk || !nu) { document.getElementById('lkm').textContent = 'Ce lien n\'est pas complet. Copie celui que tu as reçu pour Tutau.'; return; }
+    if (nu !== 'teva') { location.href = location.pathname + '?k=' + encodeURIComponent(nk) + '&u=' + nu; return; } // lien de quelqu'un d'autre : accueil habituel
+    k = nk; u = nu; try { localStorage.setItem('tutau_k', k); localStorage.setItem('tutau_u', u); } catch (e) { }
+    if (s0) s0.style.display = '';
+    startApp();
+  };
 }
 
 var SHARE = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
@@ -229,7 +252,7 @@ function initPush(appId, who) {
   if (osStarted || !appId) return;
   // Notifications réservées aux téléphones et tablettes : jamais sur ordinateur (un ordinateur ne doit pas s'abonner sous le nom de la personne)
   if (!(/iPhone|iPad|iPod|Android/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1))) { diag({ w: 'ordinateur-ignore' }); return; }
-  if (isIOS && !standalone) { diag({ w: 'pas-icone' }); installBanner(); return; } // sur iPhone, les notifications ne marchent que dans l'appli installée sur l'écran d'accueil
+  if (isIOS && !standalone) { diag({ w: 'pas-icone' }); if (!w) installBanner(); return; } // sur iPhone, les notifications ne marchent que dans l'appli installée sur l'écran d'accueil
   // Un téléphone reste abonné à SON propriétaire : ouvrir le lien de quelqu'un d'autre (pour saisir à sa place) ne change plus l'abonnement
   try { var ow = localStorage.getItem('tutau_owner') || ''; if (who === 'teva') ow = 'teva'; else if (!ow && who) ow = who; if (ow) { localStorage.setItem('tutau_owner', ow); who = ow; } } catch (e) { }
   osStarted = true;
@@ -297,7 +320,9 @@ window.addEventListener('message', function (e) {
 
 if (APPS_URL.indexOf('http') !== 0) {
   document.body.innerHTML = '<p style="padding:40px 24px;text-align:center;color:#888">Il manque le lien de l\'appli dans index.html.</p>';
-} else if (isIOS && !standalone && !done && !skip) {
+} else if (w && !k) {
+  relier();
+} else if (isIOS && !standalone && !done && !skip && !w && !(k && u === 'teva')) { // Teva connaît déjà l'installation : son lien ouvre directement l'appli
   guide();
 } else {
   startApp();
