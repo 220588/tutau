@@ -16,7 +16,7 @@
   document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'black-translucent';
   // Toucher un champ agrandissait la page de quelques pour cent, et elle restait agrandie en changeant de format : le menu de droite sortait de l'écran
   document.querySelector('meta[name="viewport"]').content = 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover';
-  if (navigator.standalone === true) document.documentElement.className = 'duo';
+  document.documentElement.className = navigator.standalone === true ? 'duo' : 'duos'; // duos : le Duo ouvert dans Safari
 } catch (e) { } })();
 </script>
 <meta name="theme-color" content="#0a1020">
@@ -45,6 +45,8 @@ html,body{margin:0;height:100%;background:#f4f4f1;font-family:ui-rounded,"SF Pro
 @media (prefers-color-scheme:dark){html,body{background:#0a0c12;color:#f1f3fa}.card{background:#161b2b!important;border-color:#2a3148!important}.mu{color:#98a1bd!important}}
 #f{position:fixed;left:0;right:0;top:env(safe-area-inset-top);bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top));border:0}
 html.duo,html.duo body{background:#070c1c}html.duo.clair,html.duo.clair body{background:#f4f4f1}
+/* Duo dans Safari : une fois l'appli affichée, sa colonne prend la couleur de l'appli au lieu d'une bande blanche */
+html.duos.vu,html.duos.vu body{background:#070c1c}html.duos.vu.clair,html.duos.vu.clair body{background:#f4f4f1}
 /* iPhone Duo déplié ou tourné : iOS garde une page trop courte de 82 px. Un repère invisible aussi haut que l'écran l'oblige à lui rendre toute la hauteur ; il s'efface quand le clavier est ouvert */
 #hv{display:none}html.duo #hv{display:block;position:absolute;top:0;left:0;width:1px;height:100vh;height:100lvh;visibility:hidden;pointer-events:none}html.duo.kb #hv{display:none}
 /* l'appli monte sous l'heure et se place elle-même autour (elle reçoit la marge du haut) */
@@ -187,7 +189,7 @@ function lienWidget() {
 }
 var osStarted = false, RAC = document.documentElement.classList;
 // Hauteur de la zone du bouton d'accueil de l'iPhone, transmise à l'appli (elle prolonge son fond jusqu'en bas et remonte sa barre de navigation)
-function insets() { var b = 0, l = 0, r = 0, t = 0; try { var p = document.getElementById('pr') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'pr' })); var c = getComputedStyle(p); b = parseFloat(c.paddingBottom) || 0; l = parseFloat(c.paddingLeft) || 0; r = parseFloat(c.paddingRight) || 0; if (RAC.contains('haut')) t = parseFloat(c.paddingTop) || 0; } catch (x) { } return { b: Math.round(b), l: Math.round(l), r: Math.round(r), t: Math.round(t), f: pli() }; }
+function insets() { var b = 0, l = 0, r = 0, t = 0; try { var p = document.getElementById('pr') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'pr' })); var c = getComputedStyle(p); b = parseFloat(c.paddingBottom) || 0; l = parseFloat(c.paddingLeft) || 0; r = parseFloat(c.paddingRight) || 0; if (RAC.contains('haut')) t = parseFloat(c.paddingTop) || 0; } catch (x) { } return { b: Math.round(b), l: Math.round(l), r: Math.round(r), t: Math.round(t), f: pli(), s: standalone ? 0 : 1 }; }
 // Pliure de l'iPhone Duo : Safari ne la donne que si ses réglages d'essai « Device Posture » et « Viewport Segments » sont activés. Sans eux, rien ne change.
 function pli() {
   var o = { p: '' };
@@ -323,7 +325,7 @@ window.addEventListener('message', function (e) {
   if (d.tutau === 'me') {
     if (d.haut && RAC.contains('duo')) RAC.add('haut'); // cette version de l'appli sait se placer autour de l'heure
     RAC.toggle('clair', !!d.clair);
-    appWin = e.source; marges(true);
+    appWin = e.source; RAC.add('vu'); marges(true);
     showApp();
     if (d.u && !u) { u = String(d.u).replace(/[^a-z]/g, ''); try { localStorage.setItem('tutau_u', u); } catch (x) { } }
     // l'appli peut s'ouvrir déjà trop courte, sans qu'aucun changement de taille ne le signale
